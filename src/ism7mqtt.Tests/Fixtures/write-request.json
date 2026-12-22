@@ -1,0 +1,17 @@
+{
+  "TcpPort": {{TCP_PORT}},
+  "Devices": [
+    {
+      "ReadBusAddress": "0x3C",
+      "WriteBusAddress": "0x3C",
+      "DeviceTemplateId": 230000,
+      "Parameter": [230025, 230037]
+    },
+    {
+      "ReadBusAddress": "0x35",
+      "WriteBusAddress": "0x30",
+      "DeviceTemplateId": 220000,
+      "Parameter": [220135]
+    }
+  ]
+}

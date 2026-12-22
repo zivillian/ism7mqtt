@@ -442,7 +442,7 @@ namespace ism7mqtt
                         return Array.Empty<InfoWrite>();
                     }
                 }
-                return _converter.GetWrite(value);
+                return WithServiceNumber(_converter.GetWrite(value));
             }
 
             public IEnumerable<InfoWrite> GetWriteRequest(string name, JsonNode node)
@@ -450,7 +450,19 @@ namespace ism7mqtt
                 if (!IsWritable) return Array.Empty<InfoWrite>();
                 if (Name != name) return Array.Empty<InfoWrite>();
                 if (!TryGetWriteValue(node, out var value)) return Array.Empty<InfoWrite>();
-                return _converter.GetWrite(value);
+                return WithServiceNumber(_converter.GetWrite(value));
+            }
+
+            // CWL telegrams need the service number for writes as well (ServiceWriteNumber,
+            // e.g. 4080), otherwise the ISM7 acknowledges the write but the device ignores it.
+            private IEnumerable<InfoWrite> WithServiceNumber(IEnumerable<InfoWrite> writes)
+            {
+                foreach (var write in writes)
+                {
+                    if (_converter.ServiceWriteNumber > 0)
+                        write.ServiceNumber = _converter.ServiceWriteNumber;
+                    yield return write;
+                }
             }
 
             public bool TryGetWriteValue(JsonNode node, out string value)
