@@ -11,8 +11,7 @@ namespace ism7mqtt.ISM7.Xml
 
         protected override void AddTelegram(byte low, byte high)
         {
-            if (high != 0)
-                throw new NotImplementedException("high byte does not make any sense");
+            // the high byte can be set but is not part of the value (#262)
             _value = (byte) (low >> 4);
         }
 
