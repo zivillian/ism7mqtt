@@ -61,4 +61,63 @@ public class NumericConverter16TemplateTests
     {
         Assert.Empty(CreateSspr().GetWrite(value));
     }
+
+    private static NumericConverter16Template Create(string type) => new() { CTID = 1, TelegramNr = 100, Type = type };
+
+    [Theory]
+    [InlineData("SS10", "-12", 0xFF88)]
+    [InlineData("SS10", "-0.1", 0xFFFF)]
+    [InlineData("SS10", "21.5", 0x00D7)]
+    [InlineData("SS10", "-3276.8", 0x8000)]
+    [InlineData("SS10", "3276.7", 0x7FFF)]
+    [InlineData("US10", "6553.5", 0xFFFF)]
+    [InlineData("SS100", "2.3", 230)]
+    [InlineData("SS100", "1.15", 115)]
+    [InlineData("SS100", "0.29", 29)]
+    [InlineData("SS100", "-1.15", 0xFF8D)]
+    [InlineData("US4", "2.25", 9)]
+    [InlineData("IntDiv60", "2", 120)]
+    public void Scaled_WritesRawValue(string type, string value, int expected)
+    {
+        var write = Assert.Single(Create(type).GetWrite(value));
+
+        Assert.Equal(100, write.InfoNumber);
+        Assert.Equal($"0x{expected & 0xFF:X2}", write.DBLow);
+        Assert.Equal($"0x{expected >> 8:X2}", write.DBHigh);
+    }
+
+    [Theory]
+    [InlineData("SS10")]
+    [InlineData("US10")]
+    [InlineData("SS100")]
+    [InlineData("US4")]
+    public void Scaled_WriteReturnsReadValue_ForEveryRawValue(string type)
+    {
+        for (var raw = 0; raw <= UInt16.MaxValue; raw++)
+        {
+            var converter = Create(type);
+            converter.AddTelegram(100, (byte)(raw & 0xFF), (byte)(raw >> 8));
+
+            var write = Assert.Single(converter.GetWrite(converter.GetValue().ToString()));
+
+            Assert.Equal(raw, Convert.ToByte(write.DBHigh, 16) << 8 | Convert.ToByte(write.DBLow, 16));
+        }
+    }
+
+    [Theory]
+    [InlineData("SS10", "7000")]
+    [InlineData("SS10", "3276.8")]
+    [InlineData("SS10", "-3276.9")]
+    [InlineData("SS100", "327.68")]
+    [InlineData("US10", "-0.1")]
+    [InlineData("US10", "6553.6")]
+    [InlineData("US4", "-1")]
+    [InlineData("SS10", "NaN")]
+    [InlineData("SS10", "1E28")]
+    [InlineData("SS10", "1E30")]
+    [InlineData("SS10", "abc")]
+    public void Scaled_IgnoresInvalidValues(string type, string value)
+    {
+        Assert.Empty(Create(type).GetWrite(value));
+    }
 }
