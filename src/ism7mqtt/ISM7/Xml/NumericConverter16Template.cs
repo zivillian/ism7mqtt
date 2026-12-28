@@ -40,7 +40,8 @@ namespace ism7mqtt.ISM7.Xml
                     result = JsonValue.Create(((short)_value.Value) / 100.0);
                     break;
                 case "SSPR":
-                    result = JsonValue.Create(((short) _value.Value) * (1.0 / 255));
+                    // raw 0..255 = 0..100 %, rounded down like Wolf does
+                    result = JsonValue.Create(_value.Value * 20 / 51);
                     break;
                 case "US4":
                     result = JsonValue.Create(_value.Value / 4.0);
@@ -82,7 +83,9 @@ namespace ism7mqtt.ISM7.Xml
                     break;
                 case "SSPR":
                     if (!Double.TryParse(value, NumberStyles.Any, CultureInfo.InvariantCulture, out parsed)) yield break;
-                    data = (ushort) (parsed * (1.0/256));
+                    if (!(parsed >= 0 && parsed <= 100)) yield break;
+                    // whole percent, rounded up like Wolf does, so that reading returns the written value
+                    data = (ushort) (((int) parsed * 51 + 19) / 20);
                     break;
                 case "US4":
                     if (!Double.TryParse(value, NumberStyles.Any, CultureInfo.InvariantCulture, out parsed)) yield break;
